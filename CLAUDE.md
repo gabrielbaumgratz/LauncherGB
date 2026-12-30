@@ -4,8 +4,7 @@ A home screen for Google TV and Android TV that replaces the stock one, plus a s
 GB Home TV and the TV's original home screen. A plain Android app in Java, built without Gradle by `build.sh`.
 GB Home TV is Gabriel Baumgratz's launcher, inspired by Free My TV (github.com/simbasjungles/free-my-tv, MIT); its AirPlay
 button opens a separate app, android-airplay-server by jqssun (GPL-3.0), when it is installed.
-The website in `docs/` is the old static Free My TV one (HTML, CSS and JS, no build step); `.github/workflows/pages.yml`
-publishes it to GitHub Pages when Pages is on. `docs/assets/en` and `docs/assets/pt` hold the README's screenshots.
+`docs/assets` holds the README's logos and screenshots (`en`, `pt`, `es`); there is no website.
 Before you push, run `tools/check.sh`: the build and `translate.py --check`. Every pull request runs it too
 (`.github/workflows/check.yml`).
 

@@ -1,4 +1,4 @@
-"""Draws the app icon, the TV banner and the site's images (Pillow). Usage: python3 tools/make_art.py"""
+"""Draws the app icon, and the TV banner (Pillow). Usage: python3 tools/make_art.py"""
 import os
 from PIL import Image, ImageDraw
 
@@ -48,9 +48,4 @@ if __name__ == "__main__":
     os.makedirs(res, exist_ok=True)
     make_icon(192).save(os.path.join(res, "icon.png"))
     make_banner(640, 360).save(os.path.join(res, "banner.png"))
-    site = os.path.join(ROOT, "docs/assets")
-    os.makedirs(site, exist_ok=True)
-    make_icon(512).save(os.path.join(site, "icon-512.png"))
-    make_icon(180).save(os.path.join(site, "apple-touch-icon.png"))
-    make_icon(64).save(os.path.join(site, "favicon-64.png"))
     print("Art generated successfully.")
