@@ -1284,10 +1284,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // The shelf glass is matte: a fixed picture (not the background), frosted as much as Home Settings say.
         if (Prefs.photoLayout() && bgTo != null && bgTo.image != null) {
             // Over the sharp photo, the real liquid glass: it bends what is behind it (the photo itself).
-            scene.setDispersion(0.42f);   // a little rainbow at the edge, like a real lens
+            scene.setDispersion(0.16f);   // a hint of color at the edge, like a real lens
             scene.liquid(c, platterRect, radius, tone(0xFFFFFFFF, 0xFF1C1C1E), Prefs.frost(tone(0.12f, 0.10f), Prefs.G_SHELF), tone(0.02f, 0.01f),
                     tone(40, 36) * k, tone(30, 27) * k * Prefs.lens(Prefs.G_SHELF), tone(0.5f, 0.4f), 1);
-            scene.setDispersion(0.22f);
+            scene.setDispersion(0.12f);
             return;
         }
         scene.liquidSteady(c, platterRect, radius, tone(0xFFFFFFFF, SMOKE), Prefs.frost(tone(0.42f, 0.30f), Prefs.G_SHELF), tone(0.03f, 0.06f),
@@ -1580,7 +1580,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             scene.setDispersion(0.4f);
             scene.liquid(c, r, radius, tone(0xFFFFFFFF, SMOKE), Prefs.frostRel(tone(lightTint * 0.5f, 0.3f), Prefs.G_DRAWER), tone(0.02f, 0.01f),
                     16 * k, 14 * k * Prefs.lens(Prefs.G_DRAWER), tone(0.4f, 0.3f), 1);
-            scene.setDispersion(0.22f);
+            scene.setDispersion(0.12f);
             return;
         }
         if (dk < 0.999f) scene.glass(c, r, radius, 0xFFFFFFFF, Prefs.frostRel(lightTint, Prefs.G_DRAWER), 0, 0, 0.02f, 1, 1 - dk);

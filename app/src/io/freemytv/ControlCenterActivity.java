@@ -30,7 +30,7 @@ import java.util.List;
 /**
  * The Control Center, laid out like Tigris's (github.com/lesnolie/Tigris, MIT): a small glass panel at the top right,
  * over the home screen or any app. A Bluetooth tile (OK opens the list of headphones, one click connects), capsules for
- * the theme and the recommendations, round buttons, and the volume as a slider (← → slide, OK mutes). Back or the
+ * the picture mode and the recommendations, round buttons, the volume as a slider (← → slide, OK mutes) and the theme. Back or the
  * channel button closes it. Sizes are Tigris's, in dp.
  */
 public class ControlCenterActivity extends Activity {
@@ -304,7 +304,7 @@ public class ControlCenterActivity extends Activity {
                     liquid.setInputShader("imageB", s);
                     liquid.setFloatUniform("mixB", 0);
                     liquid.setFloatUniform("offset", 0, 0);
-                    liquid.setFloatUniform("dispersion", 0.3f);
+                    liquid.setFloatUniform("dispersion", 0.16f);
                     liquidPaint.setShader(liquid);
                 } catch (RuntimeException | LinkageError e) {
                     AppLog.w("control center glass: " + e.getMessage());
@@ -359,11 +359,9 @@ public class ControlCenterActivity extends Activity {
                         : soundTo != null ? Ui.trf("Sound: {name}", "name", soundTo) : Ui.tr("Sound: TV"), "speaker");
                 bluetooth.on = soundTo != null;
             }
-            String theme = Prefs.theme();
-            if (Prefs.ccShown("theme")) {
-                add(THEME, Ui.tr("Theme"), theme.equals("dark") ? Ui.tr("Dark") : theme.equals("light") ? Ui.tr("Light") : Ui.tr("Automatic"),
-                        theme.equals("auto") ? "partly_cloudy_day" : dark ? "clear_night" : "sunny");
-            }
+            int mode = pictureMode();
+            boolean picture = pictureSupported(mode) && Prefs.ccShown("picture");
+            if (picture) add(PICTURE, Ui.tr("Picture mode"), modeName(mode), "tv");
             if (Prefs.ccShown("recs")) add(RECS, Ui.tr("Recommendations"), Prefs.recommendations() ? Ui.tr("On") : Ui.tr("Off"), "play");
             if (btOpen && Prefs.ccShown("bluetooth")) {
                 for (BluetoothAudio.DeviceInfo d : devices) {
@@ -372,15 +370,11 @@ public class ControlCenterActivity extends Activity {
                     row.on = d.isConnected;
                 }
             }
-            int mode = pictureMode();
-            if (pictureSupported(mode) && Prefs.ccShown("picture")) {
-                add(PICTURE, Ui.tr("Picture mode"), modeName(mode), "tv");
-                if (pictureOpen) {
-                    for (int id : modeIds(mode)) {
-                        Control m = add(MODE, modeName(id), "", "");
-                        m.modeId = id;
-                        m.on = id == mode;
-                    }
+            if (picture && pictureOpen) {
+                for (int id : modeIds(mode)) {
+                    Control m = add(MODE, modeName(id), "", "");
+                    m.modeId = id;
+                    m.on = id == mode;
                 }
             }
             if (Prefs.ccShown("pair")) add(PAIR, Ui.tr("Pair a new device"), "", "sync");
@@ -391,6 +385,11 @@ public class ControlCenterActivity extends Activity {
             if (Prefs.ccShown("mute")) add(MUTE, Ui.tr("Mute"), "", "volume_off");
             if (Prefs.ccShown("network")) add(NETWORK, Ui.tr("Network"), "", "wifi");
             if (Prefs.ccShown("volume")) add(VOLUME, "", "", "speaker");
+            String theme = Prefs.theme();
+            if (Prefs.ccShown("theme")) {
+                add(THEME, Ui.tr("Theme"), theme.equals("dark") ? Ui.tr("Dark") : theme.equals("light") ? Ui.tr("Light") : Ui.tr("Automatic"),
+                        theme.equals("auto") ? "partly_cloudy_day" : dark ? "clear_night" : "sunny");
+            }
             focus = 0;
             if (keep != null) {
                 for (int i = 0; i < controls.size(); i++) {
@@ -418,13 +417,13 @@ public class ControlCenterActivity extends Activity {
             }
             int perRow = Math.min(rounds, 4);   // up to four round buttons to a row, then another row
             float roundStep = perRow > 1 ? (w - cell) / (perRow - 1) : 0;
-            // The square Bluetooth tile has the Theme and Recommendations capsules beside it; without the tile (or with
+            // The square Bluetooth tile has the Picture mode and Recommendations capsules beside it; without the tile (or with
             // one capsule) the rest still fits: full-width capsules, or one capsule centered beside the tile.
             boolean hasBt = false;
             int capsules = 0, capSlot = 0;
             for (Control r : controls) {
                 if (r.kind == BLUETOOTH) hasBt = true;
-                if (r.kind == THEME || r.kind == RECS) capsules++;
+                if (r.kind == PICTURE || r.kind == RECS) capsules++;
             }
             float blockTop = y;
             for (Control c : controls) {
@@ -434,7 +433,7 @@ public class ControlCenterActivity extends Activity {
                         c.rect.set(x, y, x + tile, y + tile);
                         if (capsules == 0) y += tile + gap;
                         break;
-                    case THEME: case RECS:
+                    case PICTURE: case RECS:
                         if (hasBt) {
                             float cy = capsules == 2 ? blockTop + capSlot * (cell + gap) : blockTop + (tile - cell) / 2;
                             c.rect.set(x + tile + gap, cy, x + w, cy + cell);
@@ -444,7 +443,7 @@ public class ControlCenterActivity extends Activity {
                             y += cell + gap;
                         }
                         break;
-                    case DEVICE: case PICTURE:
+                    case DEVICE: case THEME:
                         c.rect.set(x, y, x + w, y + cell);
                         y += cell + gap;
                         break;
@@ -484,13 +483,13 @@ public class ControlCenterActivity extends Activity {
             if (panel.isEmpty()) layout();
             float r = 28 * dp;
             fill.setShader(null);
-            if (!glass(c, panel, r, dark ? 0xFF1C1C20 : 0xFFF6F6FA, Prefs.frost(dark ? 0.62f : 0.68f, Prefs.G_CONTROL), 26 * dp, 18 * dp * Prefs.lens(Prefs.G_CONTROL), dark ? 0.9f : 0.7f)) {
-                int base = dark ? 0x1E1E22 : 0xF4F4F8;
-                int alpha = (int) (Prefs.frost(dark ? 0.78f : 0.85f, Prefs.G_CONTROL) * 255);
+            if (!glass(c, panel, r, dark ? 0xFF34343C : 0xFFF6F6FA, Prefs.frost(dark ? 0.40f : 0.55f, Prefs.G_CONTROL), 26 * dp, 18 * dp * Prefs.lens(Prefs.G_CONTROL), dark ? 0.4f : 0.5f)) {
+                int base = dark ? 0x34343C : 0xF4F4F8;
+                int alpha = (int) (Prefs.frost(dark ? 0.68f : 0.82f, Prefs.G_CONTROL) * 255);
                 fill.setColor((alpha << 24) | base);
                 c.drawRoundRect(panel, r, r, fill);
             }
-            rim(c, panel, r, dark ? 0x99FFFFFF : 0xCCFFFFFF, dark ? 0x28FFFFFF : 0x33FFFFFF, 1.2f * dp);
+            rim(c, panel, r, dark ? 0x30FFFFFF : 0x66FFFFFF, dark ? 0x0CFFFFFF : 0x1AFFFFFF, dp);
             boolean moving = false;
             shownVolume += (volume - shownVolume) * 0.35f;
             if (Math.abs(volume - shownVolume) > 0.002f) moving = true; else shownVolume = volume;
@@ -529,9 +528,9 @@ public class ControlCenterActivity extends Activity {
             boolean flat = focused && !slider;
             if (flat) {
                 c.drawRoundRect(r, rad, rad, fill);
-            } else if (!glass(c, r, rad, dark ? 0xFF34343A : 0xFFFFFFFF, Prefs.frost(dark ? 0.52f : 0.6f, Prefs.G_CONTROL), 9 * dp, 7 * dp * Prefs.lens(Prefs.G_CONTROL), dark ? 0.8f : 0.6f)) {
-                int base = dark ? 0x2C2C32 : 0xEAEAEF;
-                int alpha = (int) (Prefs.frost(dark ? 0.60f : 0.72f, Prefs.G_CONTROL) * 255);
+            } else if (!glass(c, r, rad, dark ? 0xFF55555E : 0xFFFFFFFF, Prefs.frost(dark ? 0.36f : 0.5f, Prefs.G_CONTROL), 9 * dp, 7 * dp * Prefs.lens(Prefs.G_CONTROL), dark ? 0.4f : 0.45f)) {
+                int base = dark ? 0x55555E : 0xEAEAEF;
+                int alpha = (int) (Prefs.frost(dark ? 0.45f : 0.68f, Prefs.G_CONTROL) * 255);
                 fill.setColor((alpha << 24) | base);
                 c.drawRoundRect(r, rad, rad, fill);
             }
@@ -540,7 +539,7 @@ public class ControlCenterActivity extends Activity {
                 fill.setColor(0x4D30D158);
                 c.drawRoundRect(r, rad, rad, fill);
             }
-            if (!focused || slider) rim(c, r, rad, dark ? 0x66FFFFFF : 0x77FFFFFF, dark ? 0x18FFFFFF : 0x22FFFFFF, dp);
+            if (!focused || slider) rim(c, r, rad, dark ? 0x26FFFFFF : 0x55FFFFFF, dark ? 0x0AFFFFFF : 0x18FFFFFF, dp);
             int ink = focused ? (dark ? 0xE5000000 : 0xFFFFFFFF) : (dark ? 0xFFFFFFFF : 0xE51C1C1E);
             int soft = focused ? (dark ? 0xAA000000 : 0xB3FFFFFF) : (dark ? 0xCDFFFFFF : 0x991C1C1E);
             if (slider) {
@@ -566,7 +565,8 @@ public class ControlCenterActivity extends Activity {
                 Symbols.draw(getContext(), c, ctl.symbol, r.left + 21 * dp, r.centerY(), 14 * dp, ink);
                 Paint title = Ui.text(Ui.displaySemibold, 10.5f * dp, ink);
                 Paint sub = Ui.text(Ui.regular, 9.5f * dp, soft);
-                float tx = r.left + 38 * dp, max = r.right - tx - 8 * dp;
+                float tx = r.left + 35 * dp, max = r.right - tx - 6 * dp;
+                fit(title, ctl.title, max);
                 if (ctl.sub.isEmpty()) {
                     c.drawText(trim(ctl.title, title, max), tx, r.centerY() + Ui.halfCap(title), title);
                 } else {
@@ -647,6 +647,11 @@ public class ControlCenterActivity extends Activity {
             Paint num = Ui.text(Ui.displaySemibold, 11.5f * dp, r.right - 15 * dp < edge ? over : off);
             num.setTextAlign(Paint.Align.RIGHT);
             c.drawText(Math.round(volume * 100) + "%", r.right - 15 * dp, r.centerY() + Ui.halfCap(num), num);
+        }
+
+        /** A translated title a bit too long gets smaller text (down to 7 dp); past that, trim() cuts it. */
+        private void fit(Paint p, String s, float max) {
+            while (p.measureText(s) > max && p.getTextSize() > 7 * dp) p.setTextSize(p.getTextSize() - 0.25f * dp);
         }
 
         private String trim(String s, Paint p, float max) {

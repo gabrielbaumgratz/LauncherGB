@@ -183,7 +183,7 @@ final class Shaders {
         "    bg = bgAt(p);\n" +
         "  }\n" +
         "  half l = dot(bg, half3(0.2126, 0.7152, 0.0722));\n" +
-        "  bg = mix(half3(l), bg, 1.18) * 1.06;\n" +
+        "  bg = mix(half3(l), bg, 1.28) * 1.06;\n" +
         "  half3 col = mix(bg, tint.rgb, tint.a) + half3(lift);\n" +
         "  float ny = d.y / halfSize.y;\n" +
         "  col *= half(1.0 - 0.12 * smoothstep(0.1, 1.0, ny));\n" +
@@ -191,8 +191,8 @@ final class Shaders {
         "  float2 L = float2(-0.4, -0.917);\n" +
         "  float facing = clamp(dot(n, L), 0.0, 1.0);\n" +
         "  float back = clamp(-dot(n, L), 0.0, 1.0);\n" +
-        "  float rim = 1.0 - smoothstep(0.0, 2.4, inner);\n" +
-        "  float halo = 1.0 - smoothstep(0.0, 11.0, inner);\n" +
+        "  float rim = 1.0 - smoothstep(0.0, 1.8, inner);\n" +
+        "  float halo = 1.0 - smoothstep(0.0, 16.0, inner);\n" +
         "  float spec = rim * (0.22 + 0.78 * facing + 0.4 * back) + halo * (0.12 * facing + 0.05 * back);\n" +
         "  col += half3(spec * specular);\n" +
         "  col += half3((hash(xy) - 0.5) * 0.0039);\n" +
